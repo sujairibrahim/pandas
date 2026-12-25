@@ -2832,3 +2832,28 @@ def test_empty_categorical(temp_file, version):
 
     reread = read_stata(temp_file, convert_categoricals=False)
     assert reread["c"].dtype == np.int8
+
+
+@pytest.mark.parametrize("columns", [("a", "b"), ("a",)])
+def test_read_stata_columns_tuple(temp_file, columns):
+    # GH#72549
+    df = DataFrame({"a": [1, 2], "b": [3, 4], "c": [5, 6]})
+    df.to_stata(temp_file, write_index=False)
+
+    expected = read_stata(temp_file, columns=list(columns))
+    result = read_stata(temp_file, columns=columns)
+    tm.assert_frame_equal(result, expected)
+
+    with read_stata(temp_file, iterator=True) as reader:
+        chunk = reader.read(1, columns=columns)
+        tm.assert_frame_equal(chunk, expected.iloc[:1])
+
+
+@pytest.mark.parametrize("columns", ["ab", "a", 1])
+def test_read_stata_columns_non_list_like_raises(temp_file, columns):
+    # GH#72549
+    df = DataFrame({"a": [1], "b": [2], "c": [3]})
+    df.to_stata(temp_file, write_index=False)
+
+    with pytest.raises(TypeError, match="columns must be list-like"):
+        read_stata(temp_file, columns=columns)

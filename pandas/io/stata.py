@@ -56,6 +56,7 @@ from pandas.core.dtypes.common import (
     is_string_dtype,
 )
 from pandas.core.dtypes.dtypes import CategoricalDtype
+from pandas.core.dtypes.inference import is_list_like
 
 from pandas import (
     Categorical,
@@ -1979,6 +1980,8 @@ the string values returned are correct."""
     def _do_select_columns(
         self, data: DataFrame, columns: SequenceNotStr[str]
     ) -> DataFrame:
+        if not is_list_like(columns):
+            raise TypeError("columns must be list-like")
         if not self._column_selector_set:
             column_set = set(columns)
             if len(column_set) != len(columns):
@@ -2008,7 +2011,7 @@ the string values returned are correct."""
             self._lbllist = lbllist  # type: ignore[assignment]
             self._column_selector_set = True
 
-        return data[columns]
+        return data[list(columns)]
 
     def _do_convert_categoricals(
         self,
